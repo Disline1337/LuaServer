@@ -4,7 +4,6 @@ import datetime
 import json
 import os
 import random
-
 from utils import *
 from websockets.asyncio.server import serve
 
@@ -24,8 +23,10 @@ async def auth(data):
 def generate_interaction_key(length: int):
     return base64.urlsafe_b64encode(os.urandom(length)).decode()
 
+
 def xor(data, key):
     return ''.join(chr(ord(c) ^ ord(key[i % len(key)])) for i, c in enumerate(data))
+
 
 def encrypt(custom_b64: CustomBase64, data, key):
     xored_data = xor(data, key)
@@ -101,7 +102,7 @@ async def handle_client(websocket):
 
     interaction_key = new_interaction_key
 
-    with open("C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\senko.lua",
+    with open("senko.lua",
               "rt") as script_file:
         script = script_file.read()
 
@@ -109,21 +110,22 @@ async def handle_client(websocket):
 
     for chunk in chunks:
         # generating junk for misunderstanding
-        junk = generate_interaction_key(128)
-        print("junk ", len(junk), junk)
+        junk = generate_interaction_key(len(chunk))
+        print("stat ", len(junk), junk)
         # generating chunk encryption key
-        chunk_encryption_key = generate_encryption_dict(custom_dict, 64)
-        print("chunk encrypt key ", chunk_encryption_key)
+        chunk_encryption_dict = generate_encryption_dict(custom_dict, 64)
+        print("chunk encrypt key ", chunk_encryption_dict)
         # creating chunk base64 with chunk key
-        chunk_base64 = CustomBase64(chunk_encryption_key)
+        chunk_base64 = CustomBase64(chunk_encryption_dict)
         # encrypting chunk of code
         encrypted_chunk = encrypt(session_b64, chunk, interaction_key)
         print("encrypted chunk ", encrypted_chunk)
         # concat the encrypted chunk with junk
+        # data = ''.join(char1 + char2 for char1, char2 in zip(s1, s2))
         data = encrypted_chunk + junk
         print("data ", len(data))
         # encrypting encrypted chunk of code with junk and append chunk encryption key in end
-        junked = chunk_base64.encode(data) + chunk_encryption_key
+        junked = chunk_base64.encode(data) + chunk_encryption_dict
         print("junked ", junk)
         # encrypting the encrypted and junked chunk with session interaction key
         to_send = encrypt(session_b64, junked, interaction_key)
@@ -141,10 +143,8 @@ async def handle_client(websocket):
 
     await websocket.send(encrypt(session_b64, "status", interaction_key))
     data = await websocket.recv()
-    decr = decrypt(session_b64, data, interaction_key)
-    print("decr ", data)
     if decrypt(session_b64, data, interaction_key) != "Final Boss Chan":
-        print("BAN HIM NAHUI", websocket.remote_address)
+        print("BAN HIM", websocket.remote_address)
         await websocket.close()
         return
 
