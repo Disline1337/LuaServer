@@ -102,7 +102,7 @@ async def handle_client(websocket):
 
     interaction_key = new_interaction_key
 
-    with open("senko.lua",
+    with open("./Lua/senko.lua",
               "rt") as script_file:
         script = script_file.read()
 
@@ -150,79 +150,6 @@ async def handle_client(websocket):
 
     print("done")
     await websocket.close()
-
-    # encryption_key = generate_interaction_key(16)
-    # dumped = json.dumps(generate_delusion_table(1, encryption_key))
-    # print("0", dumped)
-    # await websocket.send(session_b64.encode(dumped))
-    #
-    # data = await websocket.recv()
-    # print(decrypt(session_b64, data, encryption_key))
-    # if decrypt(session_b64, data, encryption_key) != "hello senko":
-    #     await websocket.close()
-    #     return
-    #
-    # new_encryption_key = generate_interaction_key(16)
-    # dumped = json.dumps(generate_delusion_table(0, new_encryption_key))
-    # print("1", dumped)
-    # await websocket.send(encrypt(session_b64, dumped, encryption_key))
-    #
-    # encryption_key = new_encryption_key
-    #
-    # status = await websocket.recv()
-    # print("status", status)
-    # print("status", encryption_key)
-    # if decrypt(session_b64, status, encryption_key) != "senko_installed":
-    #     await websocket.close()
-    #     return
-    #
-    # new_encryption_key = generate_interaction_key(16)
-    # dumped = json.dumps(generate_delusion_table(1, new_encryption_key))
-    # print("2", dumped)
-    # await websocket.send(encrypt(session_b64, dumped, encryption_key))
-    #
-    # encryption_key = new_encryption_key
-    #
-    # raw_auth_data = await websocket.recv()
-    # auth_data = decrypt(session_b64, raw_auth_data, encryption_key)
-    # if not await auth(auth_data):
-    #     await websocket.close()
-    #     print("user was not authenticated")
-    #     return
-    #
-    # new_encryption_key = generate_interaction_key(16)
-    # dumped = json.dumps(generate_delusion_table(2, new_encryption_key))
-    # print("3", dumped)
-    # await websocket.send(encrypt(session_b64, dumped, encryption_key))
-    #
-    # encryption_key = new_encryption_key
-    #
-    # raw_data = await websocket.recv()
-    # decrypted_data = decrypt(session_b64, raw_data, encryption_key)
-    # print("4", decrypted_data)
-    # if decrypted_data != "senko updated":
-    #     await websocket.close()
-    #     return
-    #
-    # with open("C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\senko.lua",
-    #           "rt") as script_file:
-    #     script = script_file.read()
-    #
-    # chunked_script = split_string_into_chunks(encrypt(session_b64, script, encryption_key))
-    # chunked_script.reverse()
-    # await websocket.send("status")
-    # for chunk in chunked_script:
-    #     received = await websocket.recv()
-    #     if received != "ok":
-    #         await websocket.close()
-    #         return
-    #     await websocket.send(chunk)
-    #
-    # data = await websocket.recv()
-    # if data == "ok":
-    #     await websocket.send("goodbye")
-    #
-    # await websocket.close()
 
 
 async def main():
