@@ -1,5 +1,6 @@
 import asyncio
 import json
+from hashlib import sha256
 
 from websockets.asyncio.client import connect
 
@@ -20,6 +21,19 @@ def decrypt(custom_b64: CustomBase64 ,data, key):
     unxored_base64 = xor(decoded_base64, key)
     decoded_data = custom_b64.decode(unxored_base64)
     return xor(decoded_data, key)
+
+
+def dissect_strings(string: str):
+    s1: str = ""
+    s2: str = ""
+    for i in range(len(string)):
+        if i % 2 == 0:
+            s1 += str(string[i])
+        elif i % 2 == 1:
+            s2 += str(string[i])
+    # print(len(string), len(s1), len(s2))
+    return s1, s2
+
 
 script = []
 
@@ -66,16 +80,24 @@ async def hello():
 
         while True:
             recv = await ws.recv()
-            decrypted = decrypt(b64, recv, interaction_key)
+            xored_data, xor_key = dissect_strings(recv)
+            dexored_data = xor(xored_data, xor_key)
+            decrypted = decrypt(b64, dexored_data, interaction_key)
             if decrypted == "status":
                 break
             b64_chunk_cipher = decrypted[len(decrypted) - 64:]
             cb64 = CustomBase64(custom_dict=b64_chunk_cipher)
             junked = cb64.decode(decrypted[:len(decrypted) - 64])
-            sliced = junked[:len(junked) - 172]
+            print(len(junked), junked)
+            to_slice: int = int(len(junked) / 2)
+            sliced = junked[:to_slice]
+            print(sliced)
             src = decrypt(b64, sliced, interaction_key)
             script.append(src)
-            await ws.send(encrypt(b64, src[1:] + src[len(src)-1:], interaction_key))
+            # print(src)
+            sig = encrypt(b64, sha256(src.encode()).hexdigest(), interaction_key)
+            # print(sig)
+            await ws.send(sig)
 
         to_send = encrypt(b64, "Final Boss Chan", interaction_key)
         await ws.send(to_send)

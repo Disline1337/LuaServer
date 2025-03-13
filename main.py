@@ -3,7 +3,7 @@ import base64
 import datetime
 import json
 import os
-import random
+from hashlib import sha256
 from utils import *
 from websockets.asyncio.server import serve
 
@@ -48,6 +48,19 @@ def generate_delusion_table(stage, valid_key):
              f"{stage}": valid_key}
     dumped = json.dumps(table)
     return dumped
+
+
+def concat_strings(string1: str, string2: str) -> str | None:
+    if len(string1) != len(string2):
+        print("concat_strings: dolbaeb? ", len(string1), len(string2))
+        return None
+
+    result = ""
+    for i in range(len(string1)):
+        result += string1[i]
+        result += string2[i]
+    return result
+
 
 async def handle_client(websocket):
     # print(websocket.remote_address)
@@ -109,39 +122,48 @@ async def handle_client(websocket):
     chunks = split_string_into_chunks(script, 128)
 
     for chunk in chunks:
-        # generating junk for misunderstanding
-        junk = generate_interaction_key(len(chunk))
-        print("stat ", len(junk), junk)
         # generating chunk encryption key
         chunk_encryption_dict = generate_encryption_dict(custom_dict, 64)
-        print("chunk encrypt key ", chunk_encryption_dict)
+        # print("chunk encrypt key ", chunk_encryption_dict)
         # creating chunk base64 with chunk key
         chunk_base64 = CustomBase64(chunk_encryption_dict)
         # encrypting chunk of code
         encrypted_chunk = encrypt(session_b64, chunk, interaction_key)
-        print("encrypted chunk ", encrypted_chunk)
+        # print("encrypted chunk ", encrypted_chunk)
         # concat the encrypted chunk with junk
-        # data = ''.join(char1 + char2 for char1, char2 in zip(s1, s2))
+        # generating junk for misunderstanding
+        junk = generate_interaction_key(len(encrypted_chunk))[:len(encrypted_chunk)]
         data = encrypted_chunk + junk
-        print("data ", len(data))
+        # print("data ", len(data))
         # encrypting encrypted chunk of code with junk and append chunk encryption key in end
         junked = chunk_base64.encode(data) + chunk_encryption_dict
-        print("junked ", junk)
+        # print("junked ", junk)
         # encrypting the encrypted and junked chunk with session interaction key
-        to_send = encrypt(session_b64, junked, interaction_key)
-        print("to_send ", to_send)
+        crypted = encrypt(session_b64, junked, interaction_key)
+        # print("crypted ", crypted)
+        # generating
+        final_key = generate_interaction_key(len(crypted))[:len(crypted)]
+        # print(len(crypted), len(final_key))
+        xored_crypt = xor(crypted, final_key)
+
+        to_send = concat_strings(xored_crypt, final_key)
 
         await websocket.send(to_send)
         received = await websocket.recv()
         # if client send not chunk encryption key (should be encrypted with session interaction key)
         # we should close the connection
-        if decrypt(session_b64, received, interaction_key) != chunk[1:] + chunk[len(chunk)-1:]:
+        if decrypt(session_b64, received, interaction_key) != sha256(chunk.encode()).hexdigest():
             print("Client send wrong chunk encryption key.")
+            print(chunk)
+            print("awaited", sha256(chunk.encode()).hexdigest(), "got", decrypt(session_b64, received, interaction_key))
             await websocket.close()
             return
 
-
-    await websocket.send(encrypt(session_b64, "status", interaction_key))
+    encrypted = encrypt(session_b64, "status", interaction_key)
+    last_key = generate_interaction_key(len(encrypted))
+    xored = xor(encrypted, last_key)
+    to_send = concat_strings(xored, last_key[:len(xored)])
+    await websocket.send(to_send)
     data = await websocket.recv()
     if decrypt(session_b64, data, interaction_key) != "Final Boss Chan":
         print("BAN HIM", websocket.remote_address)
